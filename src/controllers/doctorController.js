@@ -1,69 +1,44 @@
-// src/controllers/doctorController.js
-const { query } = require('../config/db');
+const { Doctor } = require('../models');
 
-exports.addDoctor = async (req, res) => {
-  const { name, specialization } = req.body;
-  const userId = req.user.id;
+const createDoctor = async (req, res) => {
   try {
-    const result = await query(
-      'INSERT INTO doctors (name, specialization, user_id) VALUES ($1, $2, $3) RETURNING *',
-      [name, specialization, userId]
-    );
-    res.status(201).json({ msg: 'Doctor added', doctor: result.rows[0] });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
+    const { name, specialization } = req.body;
+    const doctor = await Doctor.create({ name, specialization });
+    res.status(201).json(doctor);
+  } catch (err) { res.status(500).json({ message: 'Server error' }); }
 };
 
-exports.getAllDoctors = async (req, res) => {
-  const userId = req.user.id;
+const getAllDoctors = async (req, res) => {
   try {
-    const result = await query('SELECT * FROM doctors WHERE user_id = $1', [userId]);
-    res.json(result.rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
+    const doctors = await Doctor.findAll();
+    res.json(doctors);
+  } catch (err) { res.status(500).json({ message: 'Server error' }); }
 };
 
-exports.getDoctorById = async (req, res) => {
-  const { id } = req.params;
+const getDoctor = async (req, res) => {
   try {
-    const result = await query('SELECT * FROM doctors WHERE id = $1', [id]);
-    if (result.rows.length === 0) {
-      return res.status(404).json({ msg: 'Doctor not found' });
-    }
-    res.json(result.rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) return res.status(404).json({ message: 'Doctor not found' });
+    res.json(doctor);
+  } catch (err) { res.status(500).json({ message: 'Server error' }); }
 };
 
-exports.updateDoctor = async (req, res) => {
-  const { id } = req.params;
-  const { name, specialization } = req.body;
+const updateDoctor = async (req, res) => {
   try {
-    const result = await query(
-      'UPDATE doctors SET name = $1, specialization = $2 WHERE id = $3 RETURNING *',
-      [name, specialization, id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ msg: 'Doctor not found' });
-    }
-    res.json({ msg: 'Doctor updated', doctor: result.rows[0] });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) return res.status(404).json({ message: 'Doctor not found' });
+    await doctor.update(req.body);
+    res.json(doctor);
+  } catch (err) { res.status(500).json({ message: 'Server error' }); }
 };
 
-exports.deleteDoctor = async (req, res) => {
-  const { id } = req.params;
+const deleteDoctor = async (req, res) => {
   try {
-    const result = await query('DELETE FROM doctors WHERE id = $1', [id]);
-    if (result.rowCount === 0) {
-      return res.status(404).json({ msg: 'Doctor not found' });
-    }
-    res.json({ msg: 'Doctor deleted' });
-  } catch (err) {
-    res.status(500).json({ error: 'Server error' });
-  }
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) return res.status(404).json({ message: 'Doctor not found' });
+    await doctor.destroy();
+    res.json({ message: 'Doctor deleted' });
+  } catch (err) { res.status(500).json({ message: 'Server error' }); }
 };
+
+module.exports = { createDoctor, getAllDoctors, getDoctor, updateDoctor, deleteDoctor };
